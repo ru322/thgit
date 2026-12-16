@@ -165,15 +165,18 @@ function New-Backup {
         $gameBackupDir = Join-Path $backupDir $game.Name
         New-Item -ItemType Directory -Path $gameBackupDir -Force | Out-Null
         
-        # score.dat, replay/, *.cfg をコピー
-        $scoreDat = Join-Path $game.Path "score.dat"
-        if (Test-Path $scoreDat) {
-            Copy-Item -Path $scoreDat -Destination $gameBackupDir -Force
-        }
+        # スコアデータ (score.dat, scoreth*.dat, score[0-9]*.dat) をコピー
+        Get-ChildItem -Path $game.Path -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match "^score(|th.*|[0-9].*)\.dat$" } |
+            ForEach-Object {
+                Copy-Item -Path $_.FullName -Destination $gameBackupDir -Force
+            }
         
-        $replayDir = Join-Path $game.Path "replay"
-        if (Test-Path $replayDir) {
-            Copy-Item -Path $replayDir -Destination $gameBackupDir -Recurse -Force
+        foreach ($dirName in @("replay", "bestshot", "profile")) {
+            $targetDir = Join-Path $game.Path $dirName
+            if (Test-Path $targetDir) {
+                Copy-Item -Path $targetDir -Destination $gameBackupDir -Recurse -Force
+            }
         }
         
         Get-ChildItem -Path $game.Path -Filter "*.cfg" -ErrorAction SilentlyContinue | ForEach-Object {
@@ -196,13 +199,30 @@ function Initialize-GitIgnore {
 !.gitignore
 !.gitattributes
 
+# 探索対象とするディレクトリ（バックアップフォルダは除外）
+!*/
+_backup_*/
+
 # thgit.log は除外
 thgit.log
 
-!*/
+# スコアデータ
+# score.dat: 紅魔郷～花映塚 / 黄昏フロンティア作品の一部
+# scoreth*.dat: 文花帖・風神録・地霊殿・星蓮船・th12.5以降・体験版
+# score[0-9]*.dat: 非想天則 (score123.dat)
 !*/score.dat
+!*/scoreth*.dat
+!*/score[0-9]*.dat
+
+# リプレイ・ベストショット・プロファイル
 !*/replay/
 !*/replay/**
+!*/bestshot/
+!*/bestshot/**
+!*/profile/
+!*/profile/**
+
+# 設定ファイル
 !*/*.cfg
 "@
         $content | Out-File -FilePath $gitignorePath -Encoding UTF8
