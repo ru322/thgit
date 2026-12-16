@@ -66,15 +66,21 @@ backup_user_data() {
     name="$(basename -- "$dir")"
     [[ "$name" == _backup_* || "$name" == .git ]] && continue
 
+    local scores=("$dir"scoreth*.dat "$dir"score[0-9]*.dat)
+    [[ -f "$dir/score.dat" ]] && scores+=("$dir/score.dat")
     local cfgs=("$dir"*.cfg)
-    if [[ ! -f "$dir/score.dat" && ! -d "$dir/replay" && ${#cfgs[@]} -eq 0 ]]; then
+    if [[ ${#scores[@]} -eq 0 && ! -d "$dir/replay" && ! -d "$dir/bestshot" && ! -d "$dir/profile" && ${#cfgs[@]} -eq 0 ]]; then
       continue
     fi
 
     dst="$backup_dir/$name"
     mkdir -p "$dst"
-    [[ -f "$dir/score.dat" ]] && cp -f -- "$dir/score.dat" "$dst/"
+    if [[ ${#scores[@]} -gt 0 ]]; then
+      cp -f -- "${scores[@]}" "$dst/"
+    fi
     [[ -d "$dir/replay" ]] && cp -a -- "$dir/replay" "$dst/"
+    [[ -d "$dir/bestshot" ]] && cp -a -- "$dir/bestshot" "$dst/"
+    [[ -d "$dir/profile" ]] && cp -a -- "$dir/profile" "$dst/"
     if [[ ${#cfgs[@]} -gt 0 ]]; then
       cp -f -- "${cfgs[@]}" "$dst/"
     fi
@@ -95,13 +101,30 @@ init_gitignore() {
 !.gitignore
 !.gitattributes
 
+# 探索対象とするディレクトリ（バックアップフォルダは除外）
+!*/
+_backup_*/
+
 # thgit.log は除外
 thgit.log
 
-!*/
+# スコアデータ
+# score.dat: 紅魔郷～花映塚 / 黄昏フロンティア作品の一部
+# scoreth*.dat: 文花帖・風神録・地霊殿・星蓮船・th12.5以降・体験版
+# score[0-9]*.dat: 非想天則 (score123.dat)
 !*/score.dat
+!*/scoreth*.dat
+!*/score[0-9]*.dat
+
+# リプレイ・ベストショット・プロファイル
 !*/replay/
 !*/replay/**
+!*/bestshot/
+!*/bestshot/**
+!*/profile/
+!*/profile/**
+
+# 設定ファイル
 !*/*.cfg
 EOF
     log ".gitignoreを作成しました"
