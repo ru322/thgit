@@ -13,18 +13,27 @@
 一回セットアップを済ませれば特に意識することなく、Git連携できます。
 
 # 動作環境
+## Windows
 - Windows 11
 - PowerShellが入っていること
 - Gitがインストールされていること（未インストールの場合は初回起動時にインストールを試みます）
 - 作品のインストール先が非システムフォルダであること
 
+## Linux
+- bash と Git がインストールされていること
+- Wine / Proton ランチャー（Lutris や Steam など）からスクリプトを実行できること
+
 # 使い方
 
-インストール先の親フォルダでコマンドプロンプトを起動し、次のコマンドを入力・実行します。
-全ての作品が一箇所で管理されていることを前提にしています。
+全ての作品が一箇所の親フォルダで管理されていることを前提にしています。
+Windows 版（`thgit.ps1`）と Linux 版（`thgit.sh`）は同じリポジトリ形式とブランチ（既定は `master`）を使うため、両 OS 間でそのまま同期できます。
 
 リモートリポジトリの登録が求められるので、GitHubなどでリポジトリを作成し、そのURLを渡してください。
 **※スコアやリプレイデータには個人のプレイ履歴が含まれます。意図せず公開したくない場合は、Private（非公開）リポジトリを作成することを強く推奨します。**
+
+## Windows
+
+インストール先の親フォルダでコマンドプロンプトを起動し、次のコマンドを入力・実行します。
 ```
 curl -o thgit.ps1 https://raw.githubusercontent.com/ru322/thgit/main/thgit.ps1
 powershell -ExecutionPolicy Bypass -NoExit -File "thgit.ps1"
@@ -33,6 +42,30 @@ powershell -ExecutionPolicy Bypass -NoExit -File "thgit.ps1"
 デスクトップにショートカットが作成されるのでそこからゲームを起動してください。すでにショートカットが存在する場合は上書きされます。
 
 ※作品を追加したなどで、更新する必要がある場合は`.thgit-setup`を削除してから、`thgit.ps1`を起動してください
+
+## Linux
+
+インストール先の親フォルダで `thgit.sh` を取得し、初回セットアップを実行します。
+```bash
+curl -fsSL -o thgit.sh https://raw.githubusercontent.com/ru322/thgit/main/thgit.sh
+chmod +x thgit.sh
+./thgit.sh init <リモートリポジトリのURL>
+```
+
+### Lutris から使う場合
+
+各ゲームの設定にある「システムオプション」で、起動前・終了後スクリプトを設定します。
+- Pre-launch script: `/path/to/Touhou/thgit.sh pre`（「Wait for pre-launch script completion」を有効にしてください）
+- Post-exit script: `/path/to/Touhou/thgit.sh post`
+
+### Steam 起動オプションやコマンドから使う場合
+
+`run` サブコマンドでゲームの実行コマンドをラップすると、起動前に pull、終了後に commit / push を行います。
+```bash
+/path/to/Touhou/thgit.sh run -- %command%
+```
+
+スクリプトを親フォルダ以外に置く場合は `-d /path/to/Touhou` または環境変数 `THGIT_DIR` で対象ディレクトリを指定してください。
 
 # 仕様上の注意
 同期するファイルは`.gitignore`によって管理されています。現状`th06,th07,th08,th09`が対象です。対応していない作品についてもある程度容易に登録することが可能ですが、実行ファイルを含めてしまった場合、法律に触れる可能性があります。不用意に触らないことを強く推奨します。あくまで自己責任です。
